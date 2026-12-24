@@ -127,6 +127,28 @@ def test_parse_interval() -> None:
     assert interval.end.offset == 0
 
 
+def test_parse_interval_with_date_only_start() -> None:
+    interval = pendulum.parse("2025-03-10/P3D")
+
+    assert isinstance(interval, pendulum.Interval)
+    assert_datetime(interval.start, 2025, 3, 10, 0, 0, 0, 0)
+    assert_datetime(interval.end, 2025, 3, 13, 0, 0, 0, 0)
+
+    interval = pendulum.parse("2025-03-10/PT2H")
+
+    assert isinstance(interval, pendulum.Interval)
+    assert_datetime(interval.start, 2025, 3, 10, 0, 0, 0, 0)
+    assert_datetime(interval.end, 2025, 3, 10, 2, 0, 0, 0)
+
+
+def test_parse_interval_with_date_only_end() -> None:
+    interval = pendulum.parse("P3D/2025-03-10")
+
+    assert isinstance(interval, pendulum.Interval)
+    assert_datetime(interval.start, 2025, 3, 7, 0, 0, 0, 0)
+    assert_datetime(interval.end, 2025, 3, 10, 0, 0, 0, 0)
+
+
 def test_parse_now() -> None:
     assert pendulum.parse("now").timezone_name == "UTC"
     assert (

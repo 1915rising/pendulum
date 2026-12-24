@@ -29,6 +29,17 @@ except ImportError:
     RustDuration = None  # type: ignore[assignment,misc]
 
 
+def _interval_endpoint(
+    dt: datetime.datetime | datetime.date, options: t.Any
+) -> DateTime:
+    # A date-only endpoint has no time components for duration
+    # arithmetic (#881), so promote it to midnight.
+    if isinstance(dt, datetime.datetime):
+        return pendulum.instance(dt, tz=options.get("tz", UTC))
+
+    return pendulum.datetime(dt.year, dt.month, dt.day, tz=options.get("tz", UTC))
+
+
 def parse(text: str, **options: t.Any) -> Date | Time | DateTime | Duration:
     # Use the mock now value if it exists
     options["now"] = options.get("now")
@@ -75,7 +86,7 @@ def _parse(
             duration = parsed.duration
 
             if parsed.start is not None:
-                dt = pendulum.instance(parsed.start, tz=options.get("tz", UTC))
+                dt = _interval_endpoint(parsed.start, options)
 
                 return pendulum.interval(
                     dt,
@@ -91,8 +102,8 @@ def _parse(
                     ),
                 )
 
-            dt = pendulum.instance(
-                t.cast("datetime.datetime", parsed.end), tz=options.get("tz", UTC)
+            dt = _interval_endpoint(
+                t.cast("datetime.datetime", parsed.end), options
             )
 
             return pendulum.interval(
