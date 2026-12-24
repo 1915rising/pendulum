@@ -46,8 +46,7 @@ _MATCH_TIMEZONE = "[A-Za-z0-9-+]+(/[A-Za-z0-9-+_]+)?"
 
 
 class Formatter:
-    _TOKENS: str = (
-        r"\[([^\[]*)\]|\\(.)|"
+    _TOKEN_GROUP: str = (
         "("
         "Mo|MM?M?M?"
         "|Do|DDDo|DD?D?D?|ddd?d?|do?|eo?"
@@ -64,9 +63,15 @@ class Formatter:
         ")"
     )
 
+    _TOKENS: str = r"\[([^\[]*)\]|\\(.)|" + _TOKEN_GROUP
+
     _FORMAT_RE: re.Pattern[str] = re.compile(_TOKENS)
 
-    _FROM_FORMAT_RE: re.Pattern[str] = re.compile(r"(?<!\\\[)" + _TOKENS + r"(?!\\\])")
+    # The format is escaped before parsing, so an escaped segment
+    # looks like \[...\] here and must be matched as a whole (#591).
+    _FROM_FORMAT_RE: re.Pattern[str] = re.compile(
+        r"\\\[([^\[]*)\\\]|\\(.)|(?<!\\\[)" + _TOKEN_GROUP + r"(?!\\\])"
+    )
 
     _LOCALIZABLE_TOKENS: ClassVar[
         dict[str, str | Callable[[Locale], Sequence[str]] | None]
@@ -666,6 +671,8 @@ class Formatter:
     def _replace_tokens(self, token: str, locale: Locale) -> str:
         if token.startswith("[") and token.endswith("]"):
             return token[1:-1]
+        elif token.startswith("\\[") and token.endswith("\\]"):
+            return token[2:-2]
         elif token.startswith("\\"):
             if len(token) == 2 and token[1] in {"[", "]"}:
                 return ""
